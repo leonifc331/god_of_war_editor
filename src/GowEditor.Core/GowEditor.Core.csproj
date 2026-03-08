@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <PackageReference Include="SharpGLTF.Toolkit" Version="1.*" />
+    <PackageReference Include="StbImageSharp" Version="2.*" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\GowEditor.Serialization\GowEditor.Serialization.csproj" />
+  </ItemGroup>
+
+</Project>

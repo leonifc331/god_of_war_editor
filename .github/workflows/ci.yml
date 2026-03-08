@@ -1,0 +1,25 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main, master]
+  push:
+    branches: [main, master]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '9.0.x'
+
+      - name: Build
+        run: dotnet build GowEditor.sln -c Release -warnaserror
+
+      - name: Test
+        run: dotnet test test/GowEditor.Tests/GowEditor.Tests.csproj -c Release -warnaserror --logger "console;verbosity=normal" --blame-hang-timeout 5min

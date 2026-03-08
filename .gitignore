@@ -1,0 +1,46 @@
+# Build
+[Bb]in/
+[Oo]bj/
+[Ll]og/
+[Ll]ogs/
+*.dll
+*.exe
+*.pdb
+*.cache
+
+# IDE
+.vs/
+.idea/
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+*.userprefs
+
+# Test
+TestResults/
+
+# Runtime
+gow_editor_project/
+*.log
+imgui.ini
+
+# Python
+**/__pycache__/
+*.pyc
+
+# Environment
+.env
+
+# Output dirs
+parse_logs/
+test_parse_logs/
+
+# User config
+editor_config.json
+
+# Docs
+/docs/
+
+# Local tools and scripts
+/scripts
