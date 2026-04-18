@@ -1,8 +1,13 @@
 namespace GowEditor.Serialization;
 
+using System;
+using System.Collections.Generic;
+using System.IO;
+
 /// WAD tag types used in God of War files
 public enum WadTagType : ushort
 {
+    // --- GoW 1 Tags ---
     // Archive structure tags
     Header888 = 888,    // 0x0378 - Archive header start
     Header999 = 999,    // 0x03E7 - Archive header end
@@ -10,7 +15,7 @@ public enum WadTagType : ushort
 
     // Metadata tags
     Rsrcs500 = 500,     // 0x01F4 - Resources list
-    Variable24 = 24,    // 0x0018 - Variable data
+    Variable24 = 24,    // 0x0018 - Variable data (EntityCount in GoW1)
     Inst30 = 30,        // 0x001E - Instance data (server kind data)
     GroupStart40 = 40,  // 0x0028 - Group start
     GroupEnd50 = 50,    // 0x0032 - Group end
@@ -18,6 +23,22 @@ public enum WadTagType : ushort
     // TWK (Tweak) tags
     Twk113 = 113,       // 0x0071 - TWK configuration data
     TwkCombat114 = 114, // 0x0072 - TWK combat file
+
+    // --- GoW 2 Tags ---
+    Gow2EntityCount0 = 0,     // 0x0000 - Entity Count (Equivalent to GoW1's Variable24)
+    Gow2ServerInstance1 = 1,  // 0x0001 - File data packet / Server instance
+    Gow2GroupStart2 = 2,      // 0x0002 - File group start
+    Gow2GroupEnd3 = 3,        // 0x0003 - File group end
+    
+    Gow2Twk11 = 11,           // 0x000B - Tweak tag (unk 4 bytes)
+    Gow2Twk12 = 12,           // 0x000C - Tweak templates
+    Gow2Twk13 = 13,           // 0x000D - Map string to tweak template offset
+    Gow2Twk14 = 14,           // 0x000E - Map string to tweak template offset / import-export
+    Gow2Twk15 = 15,           // 0x000F - Map hash to string
+    Gow2Twk16 = 16,           // 0x0010 - Description of tweak template fields
+    
+    Gow2HeaderPop19 = 19,     // 0x0013 - Header pop
+    Gow2HeaderStart21 = 21,   // 0x0015 - Header start
 }
 
 /// WAD tag header (32 bytes)
@@ -73,9 +94,12 @@ public class WadTagParsed
             throw new InvalidDataException($"Tag size {header.Size} exceeds maximum allowed size ({int.MaxValue})");
         }
 
-        // Special handling for zero-sized tags (EntityCount in GoW1, tag 24)
+        // Special handling for zero-sized tags
         // The Size field contains metadata (heap size) but there's no actual data to read
-        bool isZeroSizedTag = header.Tag == (ushort)WadTagType.Variable24; // EntityCount in GoW1
+        // GoW1 uses 24, GoW2 uses 0
+        bool isZeroSizedTag = header.Tag == (ushort)WadTagType.Variable24 || 
+                              header.Tag == (ushort)WadTagType.Gow2EntityCount0;
+        
         uint actualDataSize = isZeroSizedTag ? 0 : header.Size;
 
         if (isZeroSizedTag)
@@ -96,9 +120,7 @@ public class WadTagParsed
             Data = actualDataSize > 0 ? buf.ReadBytes((int)actualDataSize) : Array.Empty<byte>()
         };
 
-        // Align to 16-byte boundary (from original Go code: alignToWadTag)
-        // Go code: ((pos + 15) / 16) * 16
-        // This rounds UP to the next 16-byte boundary
+        // Align to 16-byte boundary
         var currentPos = buf.Position;
         var alignedPos = ((currentPos + 15) / 16) * 16;
 
@@ -131,8 +153,9 @@ public class WadTagParsed
                 var child = WadTagParsed.Read(buf);
                 Children.Add(child);
 
-                // Recursively parse certain tag types
+                // Recursively parse certain tag types (Added Gow2GroupStart2)
                 if (child.Header.TagType == WadTagType.GroupStart40 ||
+                    child.Header.TagType == WadTagType.Gow2GroupStart2 ||
                     child.Header.TagType == WadTagType.Rsrcs500)
                 {
                     child.ParseChildren();
